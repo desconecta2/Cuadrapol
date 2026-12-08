@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CuadraPol — Gestor de Turnos, Conceptos y DPO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-app: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+
+    body.dark-mode {
+      --bg-app: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-soft: #1f2937;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 1.25rem;
+      box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 1rem;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-soft);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      border-radius: 0.8rem;
+      padding: 0.65rem 1.1rem;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      font-weight: 600;
+      border-radius: 0.8rem;
+      padding: 0.65rem 1rem;
+    }
+
+    .day-cell {
+      min-height: 76px;
+      border-radius: 0.85rem;
+      padding: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      overflow: hidden;
+    }
+
+    .day-cell:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .day-cell.is-today {
+      outline: 2.5px solid #0f172a;
+      outline-offset: -2px;
+    }
+
+    body.dark-mode .day-cell.is-today {
+      outline-color: #f8fafc;
+    }
+
+    .concept-pill-btn {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.35rem 0.5rem;
+      border-radius: 0.65rem;
+      text-align: center;
+      line-height: 1.15;
+      border: 1.5px solid transparent;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .concept-pill-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24" data-app="cuadrapol" data-version="v2.1">
+  <div class="max-w-3xl mx-auto px-3 sm:px-5 pt-3 space-y-4">
+    <!-- Cabecera superior -->
+    <header class="app-card px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-950 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+          CP
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base truncate">CuadraPol</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+              v2.1
+            </span>
+            <span id="headerProfileBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+              Q1-A · S
+            </span>
+          </div>
+          <p class="text-xs text-[var(--text-muted)] truncate">Gestor de Turnos, Conceptos y DPO</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="profileSwitcher" class="input-field !py-1.5 !px-2.5 !text-xs !w-auto">
+          <option value="default">Mi Cuadrante</option>
+        </select>
+        <button id="themeToggleBtn" type="button" class="btn-secondary !p-2 text-sm" title="Cambiar tema">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de feedback discreta -->
+    <div id="toastBanner" class="hidden app-card px-4 py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 border-blue-200"></div>
+
+    <!-- VISTA 1: CALENDARIO -->
+    <section id="view-calendar" class="space-y-4">
+      <div class="app-card p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button id="prevMonthBtn" type="button" class="btn-secondary !py-1.5 !px-3 text-xs">
+            ← Ant.
+          </button>
+          <div class="text-center">
+            <h1 id="monthTitle" class="font-bold text-base capitalize">Diciembre 2026</h1>
+            <button id="todayBtn" type="button" class="text-xs text-blue-600 font-semibold hover:underline">
+              Ir a hoy · Toca un día para editar
+            </button>
+          </div>
+          <button id="nextMonthBtn" type="button" class="btn-secondary !py-1.5 !px-3 text-xs">
+            Sig. →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-[var(--text-muted)] pt-1">
+          <div>LUN</div>
+          <div>MAR</div>
+          <div>MIÉ</div>
+          <div>JUE</div>
+          <div>VIE</div>
+          <div class="text-rose-600">SÁB</div>
+          <div class="text-rose-600">DOM</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- Resumen del mes (alterna entre Días y Horas al pulsar) -->
+      <div class="app-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold tracking-wider uppercase text-[var(--text-muted)]">
+              Resumen del mes
+            </h2>
+            <p id="summarySubtitle" class="text-xs text-[var(--text-muted)]">
+              Toca una tarjeta para alternar entre Días y Horas
+            </p>
+          </div>
+          <button id="toggleSummaryUnitBtn" type="button" class="btn-secondary !py-1.5 !px-3 text-xs">
+            Ver en Horas
+          </button>
+        </div>
+
+        <div id="monthSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: DPO Y DÍAS -->
+    <section id="view-dpo" class="hidden space-y-4">
+      <div class="app-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-base">DPO y Contadores / Bolsas</h2>
+            <p class="text-xs text-[var(--text-muted)]">
+              Seguimiento mensual de DPO y saldos acumulados/descontados por concepto
+            </p>
+          </div>
+          <span id="dpoMonthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+            0 días DPO
+          </span>
+        </div>
+
+        <div id="dpoCountersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: COMPARAR -->
+    <section id="view-compare" class="hidden space-y-4">
+      <div class="app-card p-4 space-y-3">
+        <h2 class="font-bold text-base">Comparativa mensual</h2>
+        <p class="text-xs text-[var(--text-muted)]">
+          Resumen comparativo de jornadas y conceptos registrados en el mes seleccionado.
+        </p>
+        <div id="compareSummaryContent" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: AJUSTES -->
+    <section id="view-settings" class="hidden space-y-4">
+      <!-- Perfil y horas del servicio -->
+      <div class="app-card p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base">Perfil, turno y horas de servicio</h2>
+            <p class="text-xs text-[var(--text-muted)]">
+              Configura tu cuadrante y cuántas horas engloba el servicio base (S).
+            </p>
+          </div>
+          <button id="savePatternBtn" type="button" class="btn-primary !py-2 !px-3.5 text-xs shrink-0">
+            Guardar perfil y recalcular
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Nombre del perfil</label>
+            <input id="profileNameInput" type="text" class="input-field" placeholder="Mi Cuadrante" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Tipo de turno</label>
+            <select id="fixedShiftSelect" class="input-field">
+              <option value="DIURNO">Diurno (Mañana / Tarde)</option>
+              <option value="N">Noche</option>
+            </select>
+          </div>
+
+          <div id="diurnoSubmenuWrap">
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Subturno diurno</label>
+            <select id="diurnoSubSelect" class="input-field">
+              <option value="A">Mañana (M)</option>
+              <option value="B">Tarde (T)</option>
+            </select>
+          </div>
+
+          <div id="nocheSubmenuWrap" class="hidden">
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Grupo de noche</label>
+            <select id="nocheGroupSelect" class="input-field">
+              <option value="1">Grupo 1</option>
+              <option value="2">Grupo 2</option>
+              <option value="3">Grupo 3</option>
+              <option value="4">Grupo 4</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+              Horas del servicio base (S)
+            </label>
+            <input
+              id="serviceHoursInput"
+              type="number"
+              step="0.5"
+              min="0"
+              max="24"
+              class="input-field"
+              placeholder="10 en noche / 8 en día"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Gestor de conceptos -->
+      <div class="app-card p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base">Conceptos, colores y reglas de cómputo</h2>
+            <p class="text-xs text-[var(--text-muted)]">
+              Crea o edita siglas, colores, DPO, horas y en qué contador suman o restan.
+            </p>
+          </div>
+          <button id="newConceptBtn" type="button" class="text-xs font-bold text-blue-600 hover:underline shrink-0">
+            + Nuevo concepto
+          </button>
+        </div>
+
+        <form id="conceptForm" class="subtle-box p-3.5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Siglas</label>
+              <input id="conceptCodeInput" type="text" maxlength="6" class="input-field uppercase" placeholder="Ej: JU" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Nombre del concepto</label>
+              <input id="conceptLabelInput" type="text" class="input-field" placeholder="Ej: Juicio" required />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Color celda</label>
+              <select id="conceptColorInput" class="input-field">
+                <option value="blue">Azul Servicio</option>
+                <option value="emerald">Verde Descanso</option>
+                <option value="cyan">Cian</option>
+                <option value="amber">Ámbar</option>
+                <option value="violet">Violeta</option>
+                <option value="rose">Rojo / Rosa</option>
+                <option value="slate">Gris Neutro</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Impacto en saldo</label>
+              <select id="conceptEffectInput" class="input-field">
+                <option value="none">Sin impacto en saldo</option>
+                <option value="add_day">Suma día(s) (+)</option>
+                <option value="sub_day">Resta día(s) (-)</option>
+                <option value="add_hours">Suma horas (+h)</option>
+                <option value="sub_hours">Resta horas (-h)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Contador destino cuando suma/resta horas o días -->
+          <div id="conceptTargetPoolWrap" class="hidden subtle-box p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label id="conceptTargetPoolLabel" for="conceptTargetPoolSelect" class="text-xs font-semibold text-[var(--text-muted)]">
+                Acumular / descontar en el contador de
+              </label>
+              <button id="quickCreateTargetBtn" type="button" class="text-xs font-bold text-blue-600 hover:underline">
+                + Crear destino
+              </button>
+            </div>
+            <select id="conceptTargetPoolSelect" class="input-field"></select>
+
+            <!-- Atajo en línea para crear un concepto contador al vuelo -->
+            <div id="quickTargetInlineForm" class="hidden pt-2 border-t border-[var(--border-soft)] space-y-2">
+              <p class="text-[11px] font-semibold text-[var(--text-muted)]">
+                Nuevo concepto contador / destino:
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="quickTargetCode" type="text" maxlength="6" class="input-field uppercase !py-1.5 !text-xs" placeholder="Sigla (Hrs)" />
+                <input id="quickTargetLabel" type="text" class="input-field !py-1.5 !text-xs" placeholder="Nombre" />
+                <button id="saveQuickTargetBtn" type="button" class="btn-primary !py-1.5 !px-2 !text-xs">
+                  Crear
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+              Valor por defecto (días u horas)
+            </label>
+            <input id="conceptHoursInput" type="number" step="0.5" min="0" class="input-field" value="1" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input id="conceptDpoInput" type="checkbox" class="rounded" />
+              <span>Computa día DPO</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input id="conceptDivisibleInput" type="checkbox" class="rounded" />
+              <span>Divisible por horas</span>
+            </label>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="saveConceptBtn" type="submit" class="btn-primary text-xs">
+              Guardar concepto
+            </button>
+          </div>
+        </form>
+
+        <div id="customConceptsList" class="space-y-2"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL DE EDICIÓN DE DÍA -->
+  <div id="dayModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="app-card w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden !rounded-b-none sm:!rounded-2xl">
+      <!-- Cabecera fija del modal con margen superior -->
+      <div class="px-4 pt-5 pb-3 border-b border-[var(--border-soft)] flex items-start justify-between gap-2 shrink-0">
+        <div>
+          <p id="modalAutoHint" class="text-[11px] font-extrabold tracking-wide uppercase text-blue-600">
+            AUTOMÁTICO: S · SERVICIO
+          </p>
+          <h3 id="modalDateTitle" class="font-bold text-lg capitalize">Martes, 8 De Diciembre</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="btn-secondary !py-1 !px-2.5 text-xs">
+          ✕
+        </button>
+      </div>
+
+      <!-- Cuerpo desplazable del modal -->
+      <div class="p-4 space-y-4 overflow-y-auto flex-1">
+        <!-- Selección rápida compacta con colores (solo predefine abajo para añadir) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[var(--text-muted)]">Conceptos creados (toca para preseleccionar abajo)</span>
+          </div>
+          <div id="codeButtonsGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5"></div>
+        </div>
+
+        <!-- Solape y prolongación -->
+        <div class="subtle-box p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-purple-700">Solape en Tarde (-1h)</p>
+            <p class="text-[11px] text-[var(--text-muted)]">Ajusta 1 hora el cómputo del servicio</p>
+          </div>
+          <input id="modalSolapeInput" type="checkbox" class="w-4 h-4 rounded cursor-pointer" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Horas extra / prolongación</label>
+            <input id="modalExtraHoursInput" type="number" step="0.5" class="input-field" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Cambio compañero</label>
+            <input id="modalSwapInput" type="text" class="input-field" placeholder="Ej: Cambio con García" />
+          </div>
+        </div>
+
+        <!-- Caja para seleccionar y añadir múltiples conceptos al día -->
+        <div class="subtle-box p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Orden y conceptos del día</span>
+            <span class="text-[11px] text-[var(--text-muted)]">Desliza ☰ para ordenar</span>
+          </div>
+
+          <select id="modalBlockSelect" class="input-field"></select>
+
+          <input id="modalBlockHoursInput" type="number" step="0.5" min="0" class="input-field" placeholder="Horas (si aplica)" />
+
+          <button id="addModalBlockBtn" type="button" class="btn-primary w-full text-xs">
+            + Añadir concepto
+          </button>
+
+          <input id="modalBlockDescInput" type="text" class="input-field" placeholder="Detalle opcional (ej. 5.5h juicio o 3h libres)" />
+
+          <div id="modalBlocksList" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1">Nota / observación</label>
+          <input id="modalNoteInput" type="text" class="input-field" placeholder="Anotación del servicio..." />
+        </div>
+      </div>
+
+      <!-- Pie fijo del modal con margen inferior seguro en móvil -->
+      <div class="px-4 pt-3 pb-24 sm:pb-4 border-t border-[var(--border-soft)] bg-[var(--bg-card)] flex items-center justify-between gap-2 shrink-0">
+        <button id="resetDayBtn" type="button" class="btn-secondary text-xs">
+          Restaurar automático
+        </button>
+        <button id="saveDayBtn" type="button" class="btn-primary text-xs px-5">
+          Guardar día
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVEGACIÓN INFERIOR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[var(--bg-card)] border-t border-[var(--border-soft)]">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 text-center py-2">
+      <button type="button" data-tab="calendar" class="nav-tab flex flex-col items-center gap-0.5 text-xs font-bold text-blue-600">
+        <span>📅</span>
+        <span>Calendario</span>
+      </button>
+      <button type="button" data-tab="dpo" class="nav-tab flex flex-col items-center gap-0.5 text-xs font-semibold text-[var(--text-muted)]">
+        <span>🎯</span>
+        <span>DPO y Días</span>
+      </button>
+      <button type="button" data-tab="compare" class="nav-tab flex flex-col items-center gap-0.5 text-xs font-semibold text-[var(--text-muted)]">
+        <span>👥</span>
+        <span>Comparar</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-tab flex flex-col items-center gap-0.5 text-xs font-semibold text-[var(--text-muted)]">
+        <span>⚙️</span>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'cuadrapol_state_v2';
+    const LEGACY_STORAGE_KEYS = ['cuadraturnos_state_v2', 'cuadraturnos_lmm_state'];
+
+    const COLOR_STYLES = {
+      blue: {
+        bg: '#2563eb',
+        text: '#ffffff',
+        badgeBg: '#dbeafe',
+        badgeText: '#1d4ed8',
+        label: 'Azul Servicio'
+      },
+      emerald: {
+        bg: '#10b981',
+        text: '#ffffff',
+        badgeBg: '#d1fae5',
+        badgeText: '#047857',
+        label: 'Verde Descanso'
+      },
+      cyan: {
+        bg: '#06b6d4',
+        text: '#083344',
+        badgeBg: '#cffafe',
+        badgeText: '#0e7490',
+        label: 'Cian'
+      },
+      amber: {
+        bg: '#f59e0b',
+        text: '#1f2937',
+        badgeBg: '#fef3c7',
+        badgeText: '#b45309',
+        label: 'Ámbar'
+      },
+      violet: {
+        bg: '#8b5cf6',
+        text: '#ffffff',
+        badgeBg: '#ede9fe',
+        badgeText: '#6d28d9',
+        label: 'Violeta'
+      },
+      rose: {
+        bg: '#f43f5e',
+        text: '#ffffff',
+        badgeBg: '#ffe4e6',
+        badgeText: '#be123c',
+        label: 'Rojo / Rosa'
+      },
+      slate: {
+        bg: '#64748b',
+        text: '#ffffff',
+        badgeBg: '#e2e8f0',
+        badgeText: '#334155',
+        label: 'Gris Neutro'
+      }
+    };
+
+    const EFFECT_LABELS = {
+      none: 'Sin impacto en saldo',
+      add_day: 'Suma día(s) (+)',
+      sub_day: 'Resta día(s) (-)',
+      add_hours: 'Suma horas (+h)',
+      sub_hours: 'Resta horas (-h)'
+    };
+
+    const DEFAULT_CONCEPTS = {
+      S: {
+        code: 'S',
+        label: 'Servicio',
+        color: 'blue',
+        effect: 'none',
+        targetPool: '',
+        hours: 8,
+        dpo: true,
+        divisible: false,
+        builtin: true
+      },
+      DS: {
+        code: 'DS',
+        label: 'Descanso Semanal',
+        color: 'emerald',
+        effect: 'none',
+        targetPool: '',
+        hours: 0,
+        dpo: false,
+        divisible: false,
+        builtin: true
+      }
+    };
+
+    function createDefaultState() {
+      const now = new Date();
+      return {
+        year: now.getFullYear(),
+        month: now.getMonth(),
+        activeTab: 'calendar',
+        summaryUnit: 'days',
+        darkMode: false,
+        profile: {
+          name: 'Mi Cuadrante',
+          fixedShift: 'DIURNO',
+          diurnoSub: 'A',
+          nightGroup: 1,
+          serviceHours: 8
+        },
+        concepts: structuredClone(DEFAULT_CONCEPTS),
+        editingConceptCode: null,
+        overrides: {}
+      };
+    }
+
+    let state = loadState();
+    let activeModalDateKey = null;
+    let modalTempState = null;
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            const legacyRaw = localStorage.getItem(legacyKey);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              localStorage.setItem(STORAGE_KEY, legacyRaw);
+              break;
+            }
+          }
+        }
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const base = createDefaultState();
+        return {
+          ...base,
+          ...parsed,
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          concepts: {
+            ...structuredClone(DEFAULT_CONCEPTS),
+            ...(parsed.concepts || {})
+          },
+          overrides: parsed.overrides || {}
+        };
+      } catch (err) {
+        console.error('Error cargando estado:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Error guardando estado:', err);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function getConceptCatalog() {
+      return state.concepts || DEFAULT_CONCEPTS;
+    }
+
+    function getCreatedConceptsList() {
+      return Object.values(getConceptCatalog());
+    }
+
+    function formatDateKey(year, month, day) {
+      const mm = String(month + 1).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      return `${year}-${mm}-${dd}`;
+    }
+
+    function getServiceDefaultHours() {
+      const pHours = Number(state.profile?.serviceHours);
+      if (Number.isFinite(pHours) && pHours > 0) return pHours;
+      const sHours = Number(getConceptCatalog().S?.hours);
+      if (Number.isFinite(sHours) && sHours > 0) return sHours;
+      return state.profile?.fixedShift === 'N' ? 10 : 8;
+    }
+
+    function getAutoDayCode(dateObj) {
+      const dayOfWeek = dateObj.getDay();
+      if (state.profile.fixedShift === 'N') {
+        const diffDays = Math.floor((dateObj - new Date(2026, 0, 1)) / 86400000);
+        const offset = (Number(state.profile.nightGroup || 1) - 1) * 2;
+        const cyclePos = (((diffDays + offset) % 8) + 8) % 8;
+        return cyclePos >= 6 ? 'DS' : 'S';
+      }
+      if (dayOfWeek === 0 || dayOfWeek === 6) return 'DS';
+      return 'S';
+    }
+
+    function getDayInfo(year, month, day) {
+      const dateKey = formatDateKey(year, month, day);
+      const dateObj = new Date(year, month, day);
+      const catalog = getConceptCatalog();
+      const autoCode = getAutoDayCode(dateObj);
+      const ov = state.overrides[dateKey] || null;
+
+      const mainCode = ov && Object.prototype.hasOwnProperty.call(ov, 'mainCode')
+        ? ov.mainCode
+        : autoCode;
+
+      const blocks = Array.isArray(ov?.blocks) ? ov.blocks : [];
+      const solape = Boolean(ov?.solape);
+      const extraHours = Number(ov?.extraHours || 0);
+
+      const serviceBaseHours = getServiceDefaultHours();
+      let mainHours = 0;
+      if (mainCode === 'S') {
+        mainHours = Math.max(0, serviceBaseHours - (solape ? 1 : 0) + extraHours);
+      } else if (mainCode && catalog[mainCode]) {
+        mainHours = Number(catalog[mainCode].hours || 0) + extraHours;
+      } else {
+        mainHours = extraHours;
+      }
+
+      const items = [];
+      if (mainCode && catalog[mainCode]) {
+        items.push({
+          uid: 'main',
+          code: mainCode,
+          hours: mainHours,
+          note: ov?.note || '',
+          isMain: true
+        });
+      }
+      blocks.forEach((b, idx) => {
+        if (b && b.code && catalog[b.code]) {
+          items.push({
+            uid: b.uid || `blk_${idx}`,
+            code: b.code,
+            hours: Number(b.hours ?? catalog[b.code].hours ?? 0),
+            note: b.note || '',
+            isMain: false
+          });
+        }
+      });
+
+      const totalHours = items.reduce((acc, it) => acc + (Number(it.hours) || 0), 0);
+      const primaryCode = items.length > 0 ? items[0].code : (mainCode || autoCode);
+
+      return {
+        dateKey,
+        dateObj,
+        autoCode,
+        mainCode,
+        primaryCode,
+        items,
+        totalHours,
+        solape,
+        extraHours,
+        swap: ov?.swap || '',
+        note: ov?.note || ''
+      };
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark-mode', Boolean(state.darkMode));
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = state.darkMode ? '☀️' : '🌙';
+    }
+
+    function renderHeader() {
+      const badge = document.getElementById('headerProfileBadge');
+      const shiftTag = state.profile.fixedShift === 'N'
+        ? `Noche · G${state.profile.nightGroup || 1}`
+        : `Diurno · ${state.profile.diurnoSub || 'A'}`;
+      if (badge) {
+        badge.textContent = `${shiftTag} · ${getServiceDefaultHours()}h`;
+      }
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      const title = document.getElementById('monthTitle');
+      if (!grid || !title) return;
+
+      const { year, month } = state;
+      const monthLabel = new Date(year, month, 1).toLocaleDateString('es-ES', {
+        month: 'long',
+        year: 'numeric'
+      });
+      title.textContent = monthLabel;
+
+      const firstDay = new Date(year, month, 1);
+      const startWeekday = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const today = new Date();
+      const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const catalog = getConceptCatalog();
+      const conceptDaysMap = {};
+      const conceptHoursMap = {};
+      let totalMonthHours = 0;
+
+      let html = '';
+      for (let i = 0; i < startWeekday; i++) {
+        html += `<div class="min-h-[76px]"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const info = getDayInfo(year, month, day);
+        const dow = info.dateObj.getDay();
+        const isWeekendNum = dow === 0 || dow === 6;
+        const isToday = info.dateKey === todayKey;
+
+        const seenInDay = new Set();
+        info.items.forEach((it) => {
+          if (!seenInDay.has(it.code)) {
+            conceptDaysMap[it.code] = (conceptDaysMap[it.code] || 0) + 1;
+            seenInDay.add(it.code);
+          }
+          conceptHoursMap[it.code] = (conceptHoursMap[it.code] || 0) + (Number(it.hours) || 0);
+        });
+        totalMonthHours += info.totalHours;
+
+        const leadMeta = catalog[info.primaryCode] || COLOR_STYLES.slate;
+        const leadStyle = COLOR_STYLES[leadMeta.color] || COLOR_STYLES.slate;
+
+        const badgesHtml = info.items.length > 0
+          ? info.items.map((it) => {
+              const cMeta = catalog[it.code] || {};
+              const cStyle = COLOR_STYLES[cMeta.color] || COLOR_STYLES.slate;
+              const hTxt = Number(it.hours) > 0 ? ` · ${Number(it.hours)}h` : '';
+              return `
+                <div class="px-1.5 py-0.5 rounded text-[11px] font-extrabold truncate"
+                     style="background:${cStyle.bg};color:${cStyle.text};">
+                  ${it.code}${hTxt}
+                </div>
+              `;
+            }).join('')
+          : `<div class="text-[11px] font-bold opacity-75">—</div>`;
+
+        html += `
+          <div class="day-cell ${isToday ? 'is-today' : ''}"
+               data-day="${day}"
+               style="background:${leadStyle.badgeBg};color:${leadStyle.badgeText};">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-xs font-extrabold ${isWeekendNum ? 'text-rose-600' : ''}">${day}</span>
+              ${info.totalHours > 0 ? `<span class="text-[10px] font-bold opacity-80">${info.totalHours}h</span>` : ''}
+            </div>
+            <div class="space-y-1 mt-1">
+              ${badgesHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('.day-cell[data-day]').forEach((cell) => {
+        cell.addEventListener('click', () => {
+          openDayModal(Number(cell.getAttribute('data-day')));
+        });
+      });
+
+      renderMonthSummary(daysInMonth, totalMonthHours, conceptDaysMap, conceptHoursMap);
+      renderDpoAndCounters(conceptDaysMap, conceptHoursMap);
+      renderCompare(daysInMonth, totalMonthHours, conceptDaysMap, conceptHoursMap);
+    }
+
+    function renderMonthSummary(daysInMonth, totalMonthHours, conceptDaysMap, conceptHoursMap) {
+      const summaryGrid = document.getElementById('monthSummaryGrid');
+      const toggleBtn = document.getElementById('toggleSummaryUnitBtn');
+      const subtitle = document.getElementById('summarySubtitle');
+      if (!summaryGrid) return;
+
+      const isHours = state.summaryUnit === 'hours';
+      if (toggleBtn) {
+        toggleBtn.textContent = isHours ? 'Ver en Días' : 'Ver en Horas';
+      }
+      if (subtitle) {
+        subtitle.textContent = isHours
+          ? 'Mostrando cómputo en horas · Pulsa una tarjeta para ver en días'
+          : 'Mostrando cómputo en días · Pulsa una tarjeta para ver en horas';
+      }
+
+      const createdList = getCreatedConceptsList();
+
+      let cardsHtml = `
+        <button type="button" class="summary-toggle-card subtle-box p-3 text-left transition hover:border-blue-400">
+          <div class="text-[11px] font-bold text-[var(--text-muted)] uppercase">Total mes</div>
+          <div class="text-xl font-extrabold mt-0.5 text-blue-600">
+            ${isHours ? `${Number(totalMonthHours.toFixed(1))}h` : `${daysInMonth}d`}
+          </div>
+        </button>
+      `;
+
+      createdList.forEach((c) => {
+        const style = COLOR_STYLES[c.color] || COLOR_STYLES.slate;
+        const dVal = conceptDaysMap[c.code] || 0;
+        const hVal = Number((conceptHoursMap[c.code] || 0).toFixed(1));
+
+        cardsHtml += `
+          <button type="button" class="summary-toggle-card subtle-box p-3 text-left transition hover:border-blue-400">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold truncate" style="color:${style.badgeText};">${c.code} · ${c.label}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${style.bg};"></span>
+            </div>
+            <div class="text-xl font-extrabold mt-0.5">
+              ${isHours ? `${hVal}h` : `${dVal}d`}
+            </div>
+          </button>
+        `;
+      });
+
+      summaryGrid.innerHTML = cardsHtml;
+      summaryGrid.querySelectorAll('.summary-toggle-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.summaryUnit = state.summaryUnit === 'hours' ? 'days' : 'hours';
+          saveState();
+          renderMonthSummary(daysInMonth, totalMonthHours, conceptDaysMap, conceptHoursMap);
+        });
+      });
+    }
+
+    function renderDpoAndCounters(conceptDaysMap, conceptHoursMap) {
+      const listEl = document.getElementById('dpoCountersList');
+      const dpoBadge = document.getElementById('dpoMonthBadge');
+      if (!listEl) return;
+
+      const catalog = getConceptCatalog();
+      const createdList = getCreatedConceptsList();
+
+      let dpoDays = 0;
+      const poolBalances = {};
+
+      const { year, month } = state;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const info = getDayInfo(year, month, d);
+        info.items.forEach((it) => {
+          const meta = catalog[it.code];
+          if (!meta) return;
+          if (meta.dpo && it.isMain) dpoDays += 1;
+
+          const destCode = meta.targetPool || meta.code;
+          if (!poolBalances[destCode]) poolBalances[destCode] = { days: 0, hours: 0 };
+
+          const valUnit = meta.divisible ? Number(it.hours || 0) : Number(meta.hours || 1);
+          if (meta.effect === 'add_hours') {
+            poolBalances[destCode].hours += Number(it.hours || meta.hours || 0);
+          } else if (meta.effect === 'sub_hours') {
+            poolBalances[destCode].hours -= Number(it.hours || meta.hours || 0);
+          } else if (meta.effect === 'add_day') {
+            poolBalances[destCode].days += valUnit;
+          } else if (meta.effect === 'sub_day') {
+            poolBalances[destCode].days -= valUnit;
+          }
+        });
+      }
+
+      if (dpoBadge) dpoBadge.textContent = `${dpoDays} días DPO`;
+
+      listEl.innerHTML = createdList.map((c) => {
+        const style = COLOR_STYLES[c.color] || COLOR_STYLES.slate;
+        const bal = poolBalances[c.code] || { days: 0, hours: 0 };
+        return `
+          <div class="subtle-box p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm" style="color:${style.badgeText};">${c.code} · ${c.label}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:${style.badgeBg};color:${style.badgeText};">
+                ${conceptDaysMap[c.code] || 0}d · ${Number((conceptHoursMap[c.code] || 0).toFixed(1))}h
+              </span>
+            </div>
+            <p class="text-xs text-[var(--text-muted)]">
+              Saldo contador: <strong>${Number(bal.days.toFixed(1))}d</strong> · <strong>${Number(bal.hours.toFixed(1))}h</strong>
+            </p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCompare(daysInMonth, totalMonthHours, conceptDaysMap, conceptHoursMap) {
+      const container = document.getElementById('compareSummaryContent');
+      if (!container) return;
+
+      const createdList = getCreatedConceptsList();
+      container.innerHTML = `
+        <div class="subtle-box p-3 flex items-center justify-between">
+          <span class="font-semibold">Días totales en el mes</span>
+          <span class="font-extrabold">${daysInMonth} días</span>
+        </div>
+        <div class="subtle-box p-3 flex items-center justify-between">
+          <span class="font-semibold">Horas acumuladas en el mes</span>
+          <span class="font-extrabold text-blue-600">${Number(totalMonthHours.toFixed(1))} h</span>
+        </div>
+        ${createdList.map((c) => `
+          <div class="subtle-box p-3 flex items-center justify-between text-xs">
+            <span class="font-bold">${c.code} · ${c.label}</span>
+            <span>${conceptDaysMap[c.code] || 0} días · ${Number((conceptHoursMap[c.code] || 0).toFixed(1))} h</span>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function populateConceptTargetPoolOptions(selectedValue = '') {
+      const select = document.getElementById('conceptTargetPoolSelect');
+      if (!select) return;
+
+      const createdList = getCreatedConceptsList();
+      select.innerHTML = '';
+
+      if (createdList.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Crea un concepto destino con "+ Crear destino"';
+        select.appendChild(opt);
+        return;
+      }
+
+      createdList.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = `${c.code} · ${c.label}`;
+        select.appendChild(opt);
+      });
+
+      if (selectedValue && createdList.some((c) => c.code === selectedValue)) {
+        select.value = selectedValue;
+      }
+    }
+
+    function toggleTargetPoolVisibility() {
+      const effect = document.getElementById('conceptEffectInput')?.value;
+      const wrap = document.getElementById('conceptTargetPoolWrap');
+      const label = document.getElementById('conceptTargetPoolLabel');
+      if (!wrap) return;
+
+      const needsPool = effect === 'add_hours' || effect === 'sub_hours' || effect === 'add_day' || effect === 'sub_day';
+      wrap.classList.toggle('hidden', !needsPool);
+
+      if (label) {
+        if (effect === 'add_hours' || effect === 'add_day') {
+          label.textContent = 'Suma al contador de';
+        } else if (effect === 'sub_hours' || effect === 'sub_day') {
+          label.textContent = 'Resta del contador de';
+        } else {
+          label.textContent = 'Contador destino';
+        }
+      }
+      if (needsPool) {
+        populateConceptTargetPoolOptions(document.getElementById('conceptTargetPoolSelect')?.value || '');
+      }
+    }
+
+    function resetConceptForm() {
+      state.editingConceptCode = null;
+      document.getElementById('conceptCodeInput').value = '';
+      document.getElementById('conceptCodeInput').disabled = false;
+      document.getElementById('conceptLabelInput').value = '';
+      document.getElementById('conceptColorInput').value = 'cyan';
+      document.getElementById('conceptEffectInput').value = 'none';
+      document.getElementById('conceptHoursInput').value = '1';
+      document.getElementById('conceptDpoInput').checked = false;
+      document.getElementById('conceptDivisibleInput').checked = false;
+      document.getElementById('quickTargetInlineForm')?.classList.add('hidden');
+      toggleTargetPoolVisibility();
+    }
+
+    function renderSettings() {
+      document.getElementById('profileNameInput').value = state.profile.name || 'Mi Cuadrante';
+      const shiftType = state.profile.fixedShift === 'N' ? 'N' : 'DIURNO';
+      document.getElementById('fixedShiftSelect').value = shiftType;
+      document.getElementById('diurnoSubSelect').value = state.profile.diurnoSub || 'A';
+      document.getElementById('nocheGroupSelect').value = String(state.profile.nightGroup || 1);
+      document.getElementById('serviceHoursInput').value = getServiceDefaultHours();
+
+      document.getElementById('diurnoSubmenuWrap').classList.toggle('hidden', shiftType === 'N');
+      document.getElementById('nocheSubmenuWrap').classList.toggle('hidden', shiftType !== 'N');
+
+      toggleTargetPoolVisibility();
+      renderCustomConceptsList();
+    }
+
+    function renderCustomConceptsList() {
+      const listEl = document.getElementById('customConceptsList');
+      if (!listEl) return;
+
+      const list = getCreatedConceptsList();
+      if (list.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-[var(--text-muted)]">No hay conceptos creados.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map((c) => {
+        const style = COLOR_STYLES[c.color] || COLOR_STYLES.slate;
+        const effectText = EFFECT_LABELS[c.effect] || EFFECT_LABELS.none;
+        const poolText = c.targetPool ? ` → Contador ${c.targetPool}` : '';
+        const dpoText = c.dpo ? ' · DPO ✓' : '';
+        const hoursText = ` · ${Number(c.hours || 0)}h/ud`;
+
+        return `
+          <div class="subtle-box p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0"
+                    style="background:${style.bg};color:${style.text};">
+                ${c.code}
+              </span>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">${c.label}</p>
+                <p class="text-[11px] text-[var(--text-muted)] truncate">
+                  ${effectText}${poolText}${hoursText}${dpoText}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-code="${c.code}" class="btn-secondary !py-1 !px-2.5 text-xs">
+                Editar
+              </button>
+              <button type="button" data-del-code="${c.code}" class="btn-secondary !py-1 !px-2 text-xs text-rose-600">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-edit-code]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-edit-code');
+          const c = getConceptCatalog()[code];
+          if (!c) return;
+          state.editingConceptCode = code;
+          document.getElementById('conceptCodeInput').value = c.code;
+          document.getElementById('conceptCodeInput').disabled = code === 'S' || code === 'DS';
+          document.getElementById('conceptLabelInput').value = c.label;
+          document.getElementById('conceptColorInput').value = c.color || 'cyan';
+          document.getElementById('conceptEffectInput').value = c.effect || 'none';
+          document.getElementById('conceptHoursInput').value = c.hours ?? 1;
+          document.getElementById('conceptDpoInput').checked = Boolean(c.dpo);
+          document.getElementById('conceptDivisibleInput').checked = Boolean(c.divisible);
+          toggleTargetPoolVisibility();
+          if (c.targetPool) {
+            populateConceptTargetPoolOptions(c.targetPool);
+          }
+          document.getElementById('conceptForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-code]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-del-code');
+          delete state.concepts[code];
+          if (state.editingConceptCode === code) resetConceptForm();
+          saveState();
+          renderCalendar();
+          renderSettings();
+          showToast(`Concepto ${code} eliminado`);
+        });
+      });
+    }
+
+    function openDayModal(day) {
+      activeModalDateKey = formatDateKey(state.year, state.month, day);
+      const info = getDayInfo(state.year, state.month, day);
+      const catalog = getConceptCatalog();
+
+      modalTempState = {
+        mainCode: info.mainCode,
+        blocks: info.items
+          .filter((it) => !it.isMain)
+          .map((it) => ({
+            uid: it.uid,
+            code: it.code,
+            hours: it.hours,
+            note: it.note
+          })),
+        solape: info.solape,
+        extraHours: info.extraHours || '',
+        swap: info.swap || '',
+        note: info.note || ''
+      };
+
+      const autoMeta = catalog[info.autoCode] || { label: info.autoCode };
+      document.getElementById('modalAutoHint').textContent = `AUTOMÁTICO: ${info.autoCode} · ${autoMeta.label}`;
+      document.getElementById('modalDateTitle').textContent = info.dateObj.toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+
+      document.getElementById('modalSolapeInput').checked = modalTempState.solape;
+      document.getElementById('modalExtraHoursInput').value = modalTempState.extraHours;
+      document.getElementById('modalSwapInput').value = modalTempState.swap;
+      document.getElementById('modalNoteInput').value = modalTempState.note;
+      document.getElementById('modalBlockHoursInput').value = '';
+      document.getElementById('modalBlockDescInput').value = '';
+
+      renderModalConceptControls();
+      renderModalBlocksList();
+
+      document.getElementById('dayModal').classList.remove('hidden');
+    }
+
+    function renderModalConceptControls() {
+      const grid = document.getElementById('codeButtonsGrid');
+      const select = document.getElementById('modalBlockSelect');
+      const createdList = getCreatedConceptsList();
+      const catalog = getConceptCatalog();
+
+      if (grid) {
+        grid.innerHTML = createdList.map((c) => {
+          const style = COLOR_STYLES[c.color] || COLOR_STYLES.slate;
+          return `
+            <button type="button"
+                    data-preselect-code="${c.code}"
+                    class="concept-pill-btn"
+                    style="background:${style.bg};color:${style.text};">
+              ${c.code}
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-preselect-code]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-preselect-code');
+            if (select) select.value = code;
+            const meta = catalog[code];
+            const hoursInput = document.getElementById('modalBlockHoursInput');
+            if (hoursInput && meta) {
+              hoursInput.value = code === 'S'
+                ? getServiceDefaultHours()
+                : (Number(meta.hours) > 0 ? Number(meta.hours) : '');
+            }
+            showToast(`${code} preseleccionado en la caja para añadir`);
+          });
+        });
+      }
+
+      if (select) {
+        const prev = select.value;
+        select.innerHTML = createdList.map((c) => `
+          <option value="${c.code}">${c.code} · ${c.label}</option>
+        `).join('');
+        if (prev && createdList.some((c) => c.code === prev)) {
+          select.value = prev;
+        }
+      }
+    }
+
+    function renderModalBlocksList() {
+      const listEl = document.getElementById('modalBlocksList');
+      if (!listEl || !modalTempState) return;
+
+      const catalog = getConceptCatalog();
+      const entries = [];
+
+      if (modalTempState.mainCode && catalog[modalTempState.mainCode]) {
+        const mainMeta = catalog[modalTempState.mainCode];
+        const baseH = modalTempState.mainCode === 'S'
+          ? Math.max(
+              0,
+              getServiceDefaultHours()
+                - (document.getElementById('modalSolapeInput')?.checked ? 1 : 0)
+                + Number(document.getElementById('modalExtraHoursInput')?.value || 0)
+            )
+          : Number(mainMeta.hours || 0);
+
+        entries.push({
+          isMain: true,
+          uid: 'main',
+          code: modalTempState.mainCode,
+          label: mainMeta.label,
+          hours: baseH
+        });
+      }
+
+      modalTempState.blocks.forEach((b) => {
+        const meta = catalog[b.code];
+        if (!meta) return;
+        entries.push({
+          isMain: false,
+          uid: b.uid,
+          code: b.code,
+          label: meta.label,
+          hours: Number(b.hours ?? meta.hours ?? 0)
+        });
+      });
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `
+          <p class="text-xs text-[var(--text-muted)] py-1">
+            Sin conceptos en el día. Selecciona uno y pulsa "+ Añadir concepto".
+          </p>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = entries.map((item) => {
+        const meta = catalog[item.code] || {};
+        const style = COLOR_STYLES[meta.color] || COLOR_STYLES.slate;
+        const hBadge = item.hours > 0 ? ` (${item.hours}h)` : '';
+        return `
+          <div class="app-card !rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+               data-entry-uid="${item.uid}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs text-[var(--text-muted)] cursor-grab">☰</span>
+              <span class="px-2 py-0.5 rounded text-xs font-extrabold shrink-0"
+                    style="background:${style.bg};color:${style.text};">
+                ${item.code}
+              </span>
+              <span class="text-xs font-semibold truncate">${item.label}${hBadge}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${item.isMain ? `<span class="text-[11px] font-bold text-[var(--text-muted)]">Principal</span>` : ''}
+              <button type="button"
+                      data-remove-uid="${item.uid}"
+                      class="text-xs font-bold text-rose-600 px-1.5 py-0.5 rounded hover:bg-rose-50"
+                      title="Eliminar concepto">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-remove-uid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uid = btn.getAttribute('data-remove-uid');
+          if (uid === 'main') {
+            if (modalTempState.blocks.length > 0) {
+              const promoted = modalTempState.blocks.shift();
+              modalTempState.mainCode = promoted.code;
+            } else {
+              modalTempState.mainCode = null;
+            }
+          } else {
+            modalTempState.blocks = modalTempState.blocks.filter((b) => b.uid !== uid);
+          }
+          renderModalBlocksList();
+        });
+      });
+    }
+
+    function closeDayModal() {
+      document.getElementById('dayModal').classList.add('hidden');
+      activeModalDateKey = null;
+      modalTempState = null;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['calendar', 'dpo', 'compare', 'settings'].forEach((t) => {
+        document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.classList.toggle('text-blue-600', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-[var(--text-muted)]', !active);
+      });
+      if (tabName === 'settings') renderSettings();
+      if (tabName === 'calendar') renderCalendar();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('prevMonthBtn')?.addEventListener('click', () => {
+        if (state.month === 0) {
+          state.month = 11;
+          state.year -= 1;
+        } else {
+          state.month -= 1;
+        }
+        saveState();
+        renderCalendar();
+      });
+
+      document.getElementById('nextMonthBtn')?.addEventListener('click', () => {
+        if (state.month === 11) {
+          state.month = 0;
+          state.year += 1;
+        } else {
+          state.month += 1;
+        }
+        saveState();
+        renderCalendar();
+      });
+
+      document.getElementById('todayBtn')?.addEventListener('click', () => {
+        const now = new Date();
+        state.year = now.getFullYear();
+        state.month = now.getMonth();
+        saveState();
+        renderCalendar();
+      });
+
+      document.getElementById('fixedShiftSelect')?.addEventListener('change', (e) => {
+        const isNight = e.target.value === 'N';
+        document.getElementById('diurnoSubmenuWrap').classList.toggle('hidden', isNight);
+        document.getElementById('nocheSubmenuWrap').classList.toggle('hidden', !isNight);
+        const svcInput = document.getElementById('serviceHoursInput');
+        if (svcInput) {
+          svcInput.value = isNight ? 10 : 8;
+        }
+      });
+
+      document.getElementById('savePatternBtn')?.addEventListener('click', () => {
+        const shiftType = document.getElementById('fixedShiftSelect').value === 'N' ? 'N' : 'DIURNO';
+        const diurnoSub = document.getElementById('diurnoSubSelect').value;
+        const nightGroup = Number(document.getElementById('nocheGroupSelect').value || 1);
+        const parsedHours = parseFloat(document.getElementById('serviceHoursInput')?.value);
+        const serviceHours = Number.isFinite(parsedHours) && parsedHours >= 0
+          ? parsedHours
+          : (shiftType === 'N' ? 10 : 8);
+
+        state.profile = {
+          ...state.profile,
+          name: (document.getElementById('profileNameInput').value || '').trim() || 'Mi Cuadrante',
+          fixedShift: shiftType,
+          diurnoSub,
+          nightGroup,
+          serviceHours
+        };
+        if (state.concepts.S) {
+          state.concepts.S.hours = serviceHours;
+        }
+        saveState();
+        renderHeader();
+        renderCalendar();
+        showToast('Perfil y horas del servicio guardados');
+      });
+
+      document.getElementById('newConceptBtn')?.addEventListener('click', resetConceptForm);
+      document.getElementById('conceptEffectInput')?.addEventListener('change', toggleTargetPoolVisibility);
+
+      document.getElementById('quickCreateTargetBtn')?.addEventListener('click', () => {
+        document.getElementById('quickTargetInlineForm')?.classList.toggle('hidden');
+      });
+
+      document.getElementById('saveQuickTargetBtn')?.addEventListener('click', () => {
+        const code = (document.getElementById('quickTargetCode')?.value || '').trim().toUpperCase();
+        const label = (document.getElementById('quickTargetLabel')?.value || '').trim();
+        if (!code || !label) {
+          showToast('Indica sigla y nombre para el destino');
+          return;
+        }
+        state.concepts[code] = {
+          code,
+          label,
+          color: 'amber',
+          effect: 'none',
+          targetPool: '',
+          hours: 0,
+          dpo: false,
+          divisible: true,
+          builtin: false
+        };
+        saveState();
+        populateConceptTargetPoolOptions(code);
+        document.getElementById('quickTargetCode').value = '';
+        document.getElementById('quickTargetLabel').value = '';
+        document.getElementById('quickTargetInlineForm').classList.add('hidden');
+        renderCustomConceptsList();
+        showToast(`Contador ${code} creado`);
+      });
+
+      document.getElementById('conceptForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawCode = (document.getElementById('conceptCodeInput').value || '').trim().toUpperCase();
+        const code = state.editingConceptCode || rawCode;
+        const label = (document.getElementById('conceptLabelInput').value || '').trim();
+        if (!code || !label) return;
+
+        const color = document.getElementById('conceptColorInput').value;
+        const effect = document.getElementById('conceptEffectInput').value;
+        const needsPool = effect === 'add_hours' || effect === 'sub_hours' || effect === 'add_day' || effect === 'sub_day';
+        const targetPool = needsPool
+          ? (document.getElementById('conceptTargetPoolSelect')?.value || code)
+          : '';
+        const hours = Number(document.getElementById('conceptHoursInput').value || 0);
+        const dpo = document.getElementById('conceptDpoInput').checked;
+        const divisible = document.getElementById('conceptDivisibleInput').checked;
+
+        state.concepts[code] = {
+          ...(state.concepts[code] || {}),
+          code,
+          label,
+          color,
+          effect,
+          targetPool,
+          hours,
+          dpo,
+          divisible,
+          builtin: code === 'S' || code === 'DS'
+        };
+
+        if (code === 'S' && hours > 0) {
+          state.profile.serviceHours = hours;
+        }
+
+        saveState();
+        resetConceptForm();
+        renderHeader();
+        renderCalendar();
+        renderSettings();
+        showToast(`Concepto ${code} guardado`);
+      });
+
+      document.getElementById('closeModalBtn')?.addEventListener('click', closeDayModal);
+      document.getElementById('dayModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'dayModal') closeDayModal();
+      });
+
+      document.getElementById('addModalBlockBtn')?.addEventListener('click', () => {
+        if (!modalTempState) return;
+        const select = document.getElementById('modalBlockSelect');
+        const code = select?.value;
+        if (!code) return;
+
+        const catalog = getConceptCatalog();
+        const meta = catalog[code] || {};
+        const rawH = document.getElementById('modalBlockHoursInput')?.value;
+        const parsedH = rawH !== '' && rawH !== undefined ? Number(rawH) : Number(meta.hours || 0);
+        const desc = (document.getElementById('modalBlockDescInput')?.value || '').trim();
+
+        if (!modalTempState.mainCode) {
+          modalTempState.mainCode = code;
+          if (code === 'S' && parsedH > 0) {
+            state.profile.serviceHours = parsedH;
+          }
+        } else {
+          modalTempState.blocks.push({
+            uid: `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            code,
+            hours: Number.isFinite(parsedH) ? parsedH : 0,
+            note: desc
+          });
+        }
+
+        if (document.getElementById('modalBlockDescInput')) {
+          document.getElementById('modalBlockDescInput').value = '';
+        }
+        renderModalBlocksList();
+        showToast(`Añadido ${code} al día`);
+      });
+
+      document.getElementById('saveDayBtn')?.addEventListener('click', () => {
+        if (!activeModalDateKey || !modalTempState) return;
+
+        state.overrides[activeModalDateKey] = {
+          mainCode: modalTempState.mainCode,
+          blocks: modalTempState.blocks,
+          solape: Boolean(document.getElementById('modalSolapeInput')?.checked),
+          extraHours: Number(document.getElementById('modalExtraHoursInput')?.value || 0),
+          swap: (document.getElementById('modalSwapInput')?.value || '').trim(),
+          note: (document.getElementById('modalNoteInput')?.value || '').trim()
+        };
+
+        saveState();
+        closeDayModal();
+        renderCalendar();
+        showToast('Día guardado');
+      });
+
+      document.getElementById('resetDayBtn')?.addEventListener('click', () => {
+        if (!activeModalDateKey) return;
+        delete state.overrides[activeModalDateKey];
+        saveState();
+        closeDayModal();
+        renderCalendar();
+        showToast('Día restaurado a automático');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      renderHeader();
+      renderCalendar();
+      bindEvents();
+      switchTab(state.activeTab || 'calendar');
+    });
+  </script>
+</body>
+</html>
